@@ -261,4 +261,97 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     return true;
 });
 
+function createContextMenu() {
+    chrome.contextMenus.removeAll(() => {
+        chrome.contextMenus.create({
+            id: 'ai-formula-exporter-parent',
+            title: 'AI公式导出助手',
+            contexts: ['selection']
+        });
+
+        chrome.contextMenus.create({
+            id: 'ai-formula-exporter-copy-word',
+            title: '复制为Word格式',
+            parentId: 'ai-formula-exporter-parent',
+            contexts: ['selection']
+        });
+
+        chrome.contextMenus.create({
+            id: 'ai-formula-exporter-copy-latex',
+            title: '复制LaTeX代码',
+            parentId: 'ai-formula-exporter-parent',
+            contexts: ['selection']
+        });
+
+        chrome.contextMenus.create({
+            id: 'ai-formula-exporter-show-toolbar',
+            title: '显示公式工具栏',
+            parentId: 'ai-formula-exporter-parent',
+            contexts: ['selection']
+        });
+    });
+}
+
+chrome.runtime.onInstalled.addListener(() => {
+    createContextMenu();
+    console.log('AI公式导出助手右键菜单已创建');
+});
+
+chrome.runtime.onStartup.addListener(() => {
+    createContextMenu();
+    console.log('AI公式导出助手右键菜单已重新创建');
+});
+
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+    if (!tab || !tab.id) return;
+
+    const menuId = info.menuItemId;
+    const selectedText = info.selectionText || '';
+
+    if (selectedText.trim() === '') {
+        console.log('没有选中文本');
+        return;
+    }
+
+    console.log('右键菜单点击:', menuId, '选中的文本:', selectedText.substring(0, 100));
+
+    switch (menuId) {
+        case 'ai-formula-exporter-show-toolbar':
+            chrome.scripting.executeScript({
+                target: { tabId: tab.id },
+                func: (text) => {
+                    window.dispatchEvent(new CustomEvent('showFormulaToolbar', {
+                        detail: { text: text }
+                    }));
+                },
+                args: [selectedText]
+            });
+            break;
+
+        case 'ai-formula-exporter-copy-word':
+            chrome.scripting.executeScript({
+                target: { tabId: tab.id },
+                func: (text) => {
+                    window.dispatchEvent(new CustomEvent('copyFormulaAsWord', {
+                        detail: { text: text }
+                    }));
+                },
+                args: [selectedText]
+            });
+            break;
+
+        case 'ai-formula-exporter-copy-latex':
+            chrome.scripting.executeScript({
+                target: { tabId: tab.id },
+                func: (text) => {
+                    window.dispatchEvent(new CustomEvent('copyFormulaAsLatex', {
+                        detail: { text: text }
+                    }));
+                },
+                args: [selectedText]
+            });
+            break;
+    }
+});
+
 console.log('AI公式导出助手后台脚本已加载');
