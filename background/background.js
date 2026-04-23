@@ -270,8 +270,8 @@ function createContextMenu() {
         });
 
         chrome.contextMenus.create({
-            id: 'ai-formula-exporter-copy-word',
-            title: '复制为Word格式',
+            id: 'ai-formula-exporter-download-word',
+            title: '下载Word文档',
             parentId: 'ai-formula-exporter-parent',
             contexts: ['selection']
         });
@@ -328,7 +328,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
             });
             break;
 
-        case 'ai-formula-exporter-copy-word':
+        case 'ai-formula-exporter-download-word':
             chrome.scripting.executeScript({
                 target: { tabId: tab.id },
                 func: (text) => {

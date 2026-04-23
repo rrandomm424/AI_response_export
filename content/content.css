@@ -162,12 +162,12 @@
     background: #059669;
 }
 
-#ai-formula-exporter-toolbar .btn-copy-mathml {
+#ai-formula-exporter-toolbar .btn-download-word {
     background: #667eea;
     color: #fff;
 }
 
-#ai-formula-exporter-toolbar .btn-copy-mathml:hover:not(:disabled) {
+#ai-formula-exporter-toolbar .btn-download-word:hover:not(:disabled) {
     background: #5a67d8;
 }
 

@@ -64,7 +64,7 @@
         identifySelectedFormula();
         
         if (formulaData) {
-            await copyAsMathML();
+            await downloadAsWordDocument();
         } else {
             showPageNotification('未识别到公式', 'error');
         }
@@ -143,7 +143,7 @@
                 </div>
                 <div class="toolbar-actions">
                     <button class="btn btn-identify" id="btn-identify">识别公式</button>
-                    <button class="btn btn-copy-mathml" id="btn-copy-mathml" disabled>复制为Word格式</button>
+                    <button class="btn btn-download-word" id="btn-download-word" disabled>下载Word文档</button>
                     <button class="btn btn-copy-latex" id="btn-copy-latex" disabled>复制LaTeX</button>
                 </div>
             </div>
@@ -152,7 +152,7 @@
         document.body.appendChild(floatingToolbar);
 
         document.getElementById('btn-identify').addEventListener('click', identifySelectedFormula);
-        document.getElementById('btn-copy-mathml').addEventListener('click', copyAsMathML);
+        document.getElementById('btn-download-word').addEventListener('click', downloadAsWordDocument);
         document.getElementById('btn-copy-latex').addEventListener('click', copyAsLaTeX);
         document.querySelector('.toolbar-close').addEventListener('click', hideToolbar);
     }
@@ -221,13 +221,13 @@
     function resetToolbarState() {
         const preview = document.getElementById('formula-preview');
         const status = document.getElementById('toolbar-status');
-        const btnCopyMathML = document.getElementById('btn-copy-mathml');
+        const btnDownloadWord = document.getElementById('btn-download-word');
         const btnCopyLaTeX = document.getElementById('btn-copy-latex');
 
         preview.innerHTML = '<span class="placeholder">选中公式后点击"识别公式"</span>';
         status.textContent = '';
         status.className = 'toolbar-status';
-        btnCopyMathML.disabled = true;
+        btnDownloadWord.disabled = true;
         btnCopyLaTeX.disabled = true;
         formulaData = null;
     }
@@ -337,7 +337,7 @@
     }
 
     function enableCopyButtons() {
-        document.getElementById('btn-copy-mathml').disabled = false;
+        document.getElementById('btn-download-word').disabled = false;
         document.getElementById('btn-copy-latex').disabled = false;
     }
 
@@ -356,6 +356,188 @@
         const div = document.createElement('div');
         div.textContent = text;
         return div.innerHTML;
+    }
+
+    async function downloadAsWordDocument() {
+        if (!formulaData) {
+            showStatus('没有可下载的公式', 'error');
+            return;
+        }
+
+        try {
+            showStatus('正在生成Word文档...', 'warning');
+            
+            let formulasHtml = '';
+            let latexFormulas = [];
+
+            if (formulaData.type === 'latex' && formulaData.formulas) {
+                for (const formula of formulaData.formulas) {
+                    const mathml = await convertLaTeXToMathML(formula.latex);
+                    latexFormulas.push(formula.latex);
+                    formulasHtml += `
+                        <div style="margin: 15px 0; padding: 10px; background: #f8f9fa; border-radius: 4px;">
+                            <div style="font-size: 12px; color: #666; margin-bottom: 8px;">公式 ${latexFormulas.length}</div>
+                            ${mathml}
+                            <div style="font-size: 11px; color: #999; margin-top: 8px; font-family: monospace;">
+                                LaTeX: ${escapeHtml(formula.latex)}
+                            </div>
+                        </div>
+                    `;
+                }
+            } else if (formulaData.type === 'mathml') {
+                formulasHtml += `
+                    <div style="margin: 15px 0; padding: 10px; background: #f8f9fa; border-radius: 4px;">
+                        <div style="font-size: 12px; color: #666; margin-bottom: 8px;">公式 1</div>
+                        ${formulaData.mathml}
+                    </div>
+                `;
+            } else {
+                const mathml = await convertLaTeXToMathML(formulaData.latex);
+                formulasHtml += `
+                    <div style="margin: 15px 0; padding: 10px; background: #f8f9fa; border-radius: 4px;">
+                        <div style="font-size: 12px; color: #666; margin-bottom: 8px;">公式 1</div>
+                        ${mathml}
+                    </div>
+                `;
+            }
+
+            const htmlContent = generateWordCompatibleHtml(formulasHtml, latexFormulas);
+            downloadFile(htmlContent, '公式导出_' + getTimestamp() + '.doc', 'application/msword');
+            
+            showStatus('Word文档已下载', 'success');
+            showPageNotification('公式文档已下载成功！', 'success');
+        } catch (error) {
+            console.error('生成文档失败:', error);
+            showStatus('生成文档失败: ' + error.message, 'error');
+            showPageNotification('生成文档失败: ' + error.message, 'error');
+        }
+    }
+
+    function generateWordCompatibleHtml(formulasHtml, latexFormulas) {
+        const timestamp = new Date().toLocaleString('zh-CN');
+        
+        return `
+<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns:m="http://schemas.microsoft.com/office/2004/12/omml"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <title>AI公式导出</title>
+    <!--[if gte mso 9]>
+    <xml>
+        <w:WordDocument>
+            <w:View>Print</w:View>
+            <w:Zoom>100</w:Zoom>
+            <w:DoNotOptimizeForBrowser/>
+        </w:WordDocument>
+    </xml>
+    <![endif]-->
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', 'SimHei', Arial, sans-serif;
+            font-size: 12pt;
+            line-height: 1.6;
+            padding: 20px;
+            margin: 0;
+        }
+        h1 {
+            font-size: 18pt;
+            color: #333;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        .info-box {
+            background: #f3f4f6;
+            padding: 12px 16px;
+            border-left: 4px solid #667eea;
+            margin-bottom: 20px;
+            font-size: 10pt;
+            color: #666;
+        }
+        .formula-section {
+            margin-bottom: 20px;
+        }
+        .formula-title {
+            font-size: 12pt;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .latex-code {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            padding: 10px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 10pt;
+            margin-top: 10px;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        @page {
+            size: A4;
+            margin: 1in;
+        }
+    </style>
+</head>
+<body>
+    <h1>AI公式导出</h1>
+    
+    <div class="info-box">
+        <strong>导出时间：</strong>${timestamp}<br>
+        <strong>公式数量：</strong>${latexFormulas.length || 1} 个<br>
+        <strong>来源：</strong>AI公式导出助手浏览器插件
+    </div>
+
+    <div class="formula-section">
+        <div class="formula-title">识别到的公式：</div>
+        ${formulasHtml}
+    </div>
+
+    ${latexFormulas.length > 0 ? `
+    <div class="formula-section">
+        <div class="formula-title">LaTeX 源代码：</div>
+        ${latexFormulas.map((latex, index) => `
+            <div style="margin-bottom: 10px;">
+                <div style="font-weight: bold; margin-bottom: 5px;">公式 ${index + 1}:</div>
+                <div class="latex-code">${escapeHtml(latex)}</div>
+            </div>
+        `).join('')}
+    </div>
+    ` : ''}
+
+</body>
+</html>`;
+    }
+
+    function downloadFile(content, filename, mimeType) {
+        const blob = new Blob([content], { type: mimeType + ';charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        link.style.display = 'none';
+        
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        URL.revokeObjectURL(url);
+    }
+
+    function getTimestamp() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const hour = String(now.getHours()).padStart(2, '0');
+        const minute = String(now.getMinutes()).padStart(2, '0');
+        const second = String(now.getSeconds()).padStart(2, '0');
+        return `${year}${month}${day}_${hour}${minute}${second}`;
     }
 
     async function copyAsMathML() {
