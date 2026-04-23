@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI公式导出助手</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="logo">
+                <span class="logo-icon">∑</span>
+                <h1>AI公式导出助手</h1>
+            </div>
+            <p class="subtitle">将数学公式导出为Word兼容格式</p>
+        </header>
+
+        <main class="main">
+            <section class="usage-section">
+                <h2>使用方法</h2>
+                <div class="steps">
+                    <div class="step">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <h3>选中公式</h3>
+                            <p>在AI回答中，用鼠标选中包含数学公式的文本</p>
+                        </div>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <h3>识别公式</h3>
+                            <p>在弹出的工具栏中，点击"识别公式"按钮</p>
+                        </div>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <h3>复制公式</h3>
+                            <p>点击"复制为Word格式"按钮，然后粘贴到Word中</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="formats-section">
+                <h2>支持的格式</h2>
+                <div class="formats">
+                    <div class="format-card">
+                        <div class="format-icon">📄</div>
+                        <h3>Word格式 (MathML)</h3>
+                        <p>直接粘贴到Word文档，保持公式可编辑</p>
+                        <span class="format-tag">推荐</span>
+                    </div>
+                    <div class="format-card">
+                        <div class="format-icon">TeX</div>
+                        <h3>LaTeX格式</h3>
+                        <p>复制LaTeX代码，适用于LaTeX编辑器</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="supported-section">
+                <h2>支持的AI平台</h2>
+                <div class="platforms">
+                    <div class="platform">ChatGPT</div>
+                    <div class="platform">Claude</div>
+                    <div class="platform">Gemini</div>
+                    <div class="platform">文心一言</div>
+                    <div class="platform">通义千问</div>
+                    <div class="platform">豆包</div>
+                    <div class="platform">Kimi</div>
+                    <div class="platform">更多...</div>
+                </div>
+            </section>
+
+            <section class="tips-section">
+                <h2>使用提示</h2>
+                <ul class="tips">
+                    <li>Word 2016及以上版本支持直接粘贴MathML公式</li>
+                    <li>如果公式显示异常，尝试在Word中按 Alt + = 后粘贴</li>
+                    <li>支持 $...$ 和 $$...$$ 格式的LaTeX公式</li>
+                    <li>支持 MathJax 和 KaTeX 渲染的公式</li>
+                </ul>
+            </section>
+        </main>
+
+        <footer class="footer">
+            <p>AI公式导出助手 v1.0.0</p>
+        </footer>
+    </div>
+    <script src="popup.js"></script>
+</body>
+</html>
