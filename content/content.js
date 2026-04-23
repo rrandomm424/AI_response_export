@@ -16,6 +16,117 @@
         createFloatingToolbar();
         document.addEventListener('mouseup', handleMouseUp);
         document.addEventListener('mousedown', handleMouseDown);
+        window.addEventListener('showFormulaToolbar', handleShowToolbar);
+        window.addEventListener('copyFormulaAsWord', handleCopyAsWord);
+        window.addEventListener('copyFormulaAsLatex', handleCopyAsLatex);
+    }
+
+    function handleShowToolbar(event) {
+        const text = event.detail?.text || '';
+        if (!text.trim()) return;
+
+        currentSelection = {
+            text: text,
+            range: null
+        };
+
+        const selection = window.getSelection();
+        let rect;
+        
+        if (selection.rangeCount > 0 && !selection.isCollapsed) {
+            rect = selection.getRangeAt(0).getBoundingClientRect();
+        } else {
+            rect = {
+                left: window.innerWidth / 2 - 200,
+                top: window.innerHeight / 2 - 150,
+                width: 400,
+                height: 100,
+                bottom: window.innerHeight / 2 - 50
+            };
+        }
+
+        showToolbar(rect);
+        identifySelectedFormula();
+    }
+
+    async function handleCopyAsWord(event) {
+        const text = event.detail?.text || '';
+        if (!text.trim()) {
+            showPageNotification('没有选中的文本', 'error');
+            return;
+        }
+
+        currentSelection = {
+            text: text,
+            range: null
+        };
+
+        identifySelectedFormula();
+        
+        if (formulaData) {
+            await copyAsMathML();
+        } else {
+            showPageNotification('未识别到公式', 'error');
+        }
+    }
+
+    async function handleCopyAsLatex(event) {
+        const text = event.detail?.text || '';
+        if (!text.trim()) {
+            showPageNotification('没有选中的文本', 'error');
+            return;
+        }
+
+        currentSelection = {
+            text: text,
+            range: null
+        };
+
+        identifySelectedFormula();
+        
+        if (formulaData) {
+            await copyAsLaTeX();
+        } else {
+            showPageNotification('未识别到公式', 'error');
+        }
+    }
+
+    function showPageNotification(message, type) {
+        const notification = document.createElement('div');
+        notification.className = `ai-formula-notification notification-${type}`;
+        notification.textContent = message;
+        notification.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 14px;
+            z-index: 999999;
+            animation: slideIn 0.3s ease-out;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        `;
+
+        if (type === 'success') {
+            notification.style.background = '#10b981';
+            notification.style.color = 'white';
+        } else if (type === 'error') {
+            notification.style.background = '#ef4444';
+            notification.style.color = 'white';
+        } else if (type === 'warning') {
+            notification.style.background = '#f59e0b';
+            notification.style.color = 'white';
+        }
+
+        document.body.appendChild(notification);
+
+        setTimeout(() => {
+            notification.style.animation = 'slideOut 0.3s ease-in';
+            setTimeout(() => {
+                notification.remove();
+            }, 300);
+        }, 2500);
     }
 
     function createFloatingToolbar() {
